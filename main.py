@@ -60,9 +60,16 @@ def main():
         return
     
     df_gold = pd.read_csv(gold_path)
-    
-    # 4. Evaluación de verdad terreno vs predicción
-    df_res, (p_macro, r_macro, f1_macro) = evaluar_modelo_vs_gold(df_pred, df_gold)
+    df_pred = df_pred.set_index('archivo', verify_integrity=True)
+    df_gold = df_gold.set_index('archivo', verify_integrity=True)
+    archivos_comunes = df_gold.index.intersection(df_pred.index)
+    if archivos_comunes.empty:
+        print("No se calcularon métricas. No coinciden los nombres de los archivos.")
+        return
+    print(f"Documentos comparados: {len(archivos_comunes)} de {len(df_gold)} en la referencia.")
+    df_res, (_, _, f1_macro) = evaluar_modelo_vs_gold(
+        df_pred.loc[archivos_comunes], df_gold.loc[archivos_comunes]
+    )
     
     print("\n=== MÉTRICAS FRENTE AL ARCHIVO DE REFERENCIA ===")
     print(df_res.to_string(index=False))

@@ -2,7 +2,6 @@ import os
 import re
 import tempfile
 import random
-import pandas as pd
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pypdf.errors import PdfReadError
@@ -81,6 +80,8 @@ def process_invoice():
             temp_path = os.path.join(temp_dir, 'invoice.pdf')
             file.save(temp_path)
             texto = extraer_texto_pdf(temp_path)
+        if not texto:
+            return jsonify({"error": "El PDF no contiene texto extraíble"}), 422
         entidades = extraer_entidades_transformer(texto)
         
         rut_empresa_valido = validar_rut(entidades.get('rut_empresa'))

@@ -4,7 +4,7 @@ import pypdf
 
 def extraer_texto_pdf(ruta_pdf):
     reader = pypdf.PdfReader(ruta_pdf)
-    texto = "\n".join([pagina.extract_text() for pagina in reader.pages if pagina.extract_text()])
+    texto = "\n".join(pagina.extract_text() or "" for pagina in reader.pages)
     return texto.strip()
 
 def cargar_todas_las_facturas(carpeta_base):
