@@ -57,6 +57,8 @@ npm run dev
 
 The frontend expects the backend on localhost port 5000. Open the local URL printed by Next.js. These instructions are derived from source inspection; dependency compatibility and end-to-end execution have not yet been verified.
 
+The Flask server binds to loopback by default. Set `FRONTEND_ORIGINS` to a comma-separated list of trusted frontend origins if you run the UI outside the default local origins on port 3000. Upload requests are limited to 10 MiB, including multipart overhead.
+
 ## API overview
 
 | Method | Path | Purpose |
@@ -67,14 +69,14 @@ The frontend expects the backend on localhost port 5000. Open the local URL prin
 
 ## Evaluation
 
-The batch script compares extracted fields against `data/gold_standard.csv`. If that file is missing, the script creates a baseline from its own predictions. Such a baseline is not independent ground truth and cannot establish extraction accuracy. A manually annotated, held-out dataset is needed for meaningful evaluation.
+The batch script compares extracted fields against `data/gold_standard.csv` and skips metrics if that file is missing. Independent extraction accuracy requires a held-out dataset with manually verified annotations.
 
 ## Current status and roadmap
 
 This is a local academic prototype, not a production-ready invoice service.
 
 - [ ] Implement actual Transformer-based NER; the current extractor uses regex despite its filename.
-- [ ] Complete RUT checksum validation: the current function calculates the expected digit but does not enforce the comparison.
+- [x] Validate the RUT check digit on extracted values and report invalid values as missing.
 - [ ] Add OCR for scanned PDFs and support diverse invoice layouts.
 - [ ] Improve upload safety, API configuration and error handling.
 - [ ] Add pinned Python dependencies, automated tests and independent evaluation.

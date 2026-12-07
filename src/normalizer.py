@@ -5,7 +5,7 @@ def validar_rut(rut_str):
     if not rut_str:
         return None
     rut_limpio = re.sub(r'[^0-9kK]', '', str(rut_str)).upper()
-    if len(rut_limpio) < 2:
+    if not re.fullmatch(r'[0-9]{1,8}[0-9K]', rut_limpio):
         return None
     cuerpo = rut_limpio[:-1]
     dv_ingresado = rut_limpio[-1]
@@ -17,6 +17,8 @@ def validar_rut(rut_str):
     resto = suma % 11
     dv_calculado = 11 - resto
     dv_esperado = '0' if dv_calculado == 11 else ('K' if dv_calculado == 10 else str(dv_calculado))
+    if dv_ingresado != dv_esperado:
+        return None
     return f"{cuerpo}-{dv_ingresado}"
 
 def normalizar_fecha(fecha_str):

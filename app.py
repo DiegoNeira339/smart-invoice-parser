@@ -5,6 +5,7 @@ import random
 import pandas as pd
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from pypdf.errors import PdfReadError
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
@@ -14,7 +15,16 @@ from src.normalizer import validar_rut, normalizar_fecha, normalizar_monto
 from src.database import inicializar_bd, guardar_factura
 
 app = Flask(__name__)
-CORS(app)
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+frontend_origins = os.environ.get(
+    'FRONTEND_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000'
+)
+CORS(app, origins=[origin.strip() for origin in frontend_origins.split(',') if origin.strip()])
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify({"error": "La solicitud supera el límite de 10 MiB"}), 413
 
 # Inicializar Base de Datos SQLite al arrancar
 inicializar_bd()
@@ -66,12 +76,11 @@ def process_invoice():
     if file.filename == '':
         return jsonify({"error": "Nombre de archivo vacío"}), 400
 
-    temp_dir = tempfile.gettempdir()
-    temp_path = os.path.join(temp_dir, file.filename)
-    file.save(temp_path)
-
     try:
-        texto = extraer_texto_pdf(temp_path)
+        with tempfile.TemporaryDirectory(prefix='invoice-') as temp_dir:
+            temp_path = os.path.join(temp_dir, 'invoice.pdf')
+            file.save(temp_path)
+            texto = extraer_texto_pdf(temp_path)
         entidades = extraer_entidades_transformer(texto)
         
         rut_empresa_valido = validar_rut(entidades.get('rut_empresa'))
@@ -114,11 +123,11 @@ def process_invoice():
             }
         }), 200
 
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
+    except PdfReadError:
+        return jsonify({"error": "El archivo no es un PDF legible"}), 400
+    except Exception:
+        app.logger.exception("No se pudo procesar la factura")
+        return jsonify({"error": "No se pudo procesar la factura"}), 500
 
 @app.route('/api/generate-invoice', methods=['POST'])
 def generate_invoice():
@@ -224,4 +233,4 @@ def generate_invoice():
 
 if __name__ == '__main__':
     print("🚀 Iniciando servidor Flask en http://127.0.0.1:5000...")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host=os.environ.get('FLASK_RUN_HOST', '127.0.0.1'), port=5000)

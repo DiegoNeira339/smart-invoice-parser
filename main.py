@@ -7,7 +7,7 @@ from src.database import inicializar_bd, guardar_factura
 from src.evaluator import evaluar_modelo_vs_gold
 
 def main():
-    print("=== PIPELINE EP3: EXTRACCIÓN Y EVALUACIÓN REAL ===")
+    print("=== PIPELINE EP3: EXTRACCIÓN Y EVALUACIÓN ===")
     
     # 1. Cargar PDFs
     facturas_texto = cargar_todas_las_facturas('.')
@@ -56,15 +56,15 @@ def main():
     # 3. Cargar Gold Standard estático de disco (SIN SOBRESCRIBIRLO)
     gold_path = os.path.join('data', 'gold_standard.csv')
     if not os.path.exists(gold_path):
-        print(f"⚠️ 'gold_standard.csv' no existe. Guardando la primera versión base en {gold_path}...")
-        df_pred.to_csv(gold_path, index=False, encoding='utf-8')
+        print(f"No se calcularon métricas. Se requiere un archivo de referencia en {gold_path}.")
+        return
     
     df_gold = pd.read_csv(gold_path)
     
     # 4. Evaluación de verdad terreno vs predicción
     df_res, (p_macro, r_macro, f1_macro) = evaluar_modelo_vs_gold(df_pred, df_gold)
     
-    print("\n=== REPORTE DE MÉTRICAS AUDITADO (MODELO vs GOLD STANDARD) ===")
+    print("\n=== MÉTRICAS FRENTE AL ARCHIVO DE REFERENCIA ===")
     print(df_res.to_string(index=False))
     print(f"\nF1-SCORE MACRO GLOBAL: {f1_macro:.4f}")
 
